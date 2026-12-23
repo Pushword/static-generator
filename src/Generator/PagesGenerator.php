@@ -208,7 +208,11 @@ class PagesGenerator extends PageGenerator implements IncrementalGeneratorInterf
         $this->getPageRepository()->preloadTranslations($pages);
         $this->preloadParentPageIdsWithChildren();
 
-        $epoch = $sampledEpoch ?? $this->staticAppGenerator->getSampledRenderEpoch($hostName);
+        if (null !== $sampledEpoch) {
+            $this->staticAppGenerator->setSampledRenderEpoch($hostName, $sampledEpoch);
+        }
+
+        $epoch = $this->staticAppGenerator->getSampledRenderEpoch($hostName);
         $totalPages = \count($pages);
         $currentPage = 0;
         $pageStates = [];
@@ -320,6 +324,8 @@ class PagesGenerator extends PageGenerator implements IncrementalGeneratorInterf
         parent::generate($host);
 
         $this->preloadMediaCache();
+        // A long-lived worker may hold the maps pinned by its last full build.
+        $this->pinRenderLightCache();
         $pages = $this->getPageRepository()
             ->getPublishedPages($this->app->getMainHost(), ['slug', 'LIKE', $slug]);
 
